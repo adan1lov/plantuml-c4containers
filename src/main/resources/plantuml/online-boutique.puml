@@ -1,0 +1,37 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "user", "")
+
+Container(frontend, "frontend", "Go", $tags="domain=UI")
+Container(cartservice, "cartservice", "C#", $tags="domain=cart")
+Container(productcatalogservice, "productcatalogservice", "Go", $tags="domain=product")
+Container(currencyservice, "currencyservice", "Node.js", $tags="domain=currency")
+Container(paymentservice, "paymentservice", "Node.js", $tags="domain=payment")
+Container(shippingservice, "shippingservice", "Go", $tags="domain=shipping")
+Container(emailservice, "emailservice", "Python", $tags="domain=email")
+Container(checkoutservice, "checkoutservice", "Go", $tags="domain=order")
+Container(recommendationservice, "recommendationservice", "Python", $tags="domain=recommendation")
+Container(adservice, "adservice", "Java", $tags="domain=ads")
+
+ContainerDb(redis, "redis", "Redis", "", $tags="domain=cart")
+
+Rel(user, frontend, "action", "HTTPS/sync")
+Rel(frontend, adservice, "ads", "gRPC/sync")
+Rel(frontend, recommendationservice, "recommendation", "gRPC/sync")
+Rel(recommendationservice, productcatalogservice, "product", "gRPC/sync")
+Rel(frontend, productcatalogservice, "product", "gRPC/sync")
+Rel(frontend, cartservice, "cart", "gRPC/sync")
+Rel(cartservice, redis, "cart", "RESP/sync")
+Rel(frontend, shippingservice, "shipping", "gRPC/sync")
+Rel(frontend, currencyservice, "currency", "gRPC/sync")
+Rel(checkoutservice, productcatalogservice, "product", "gRPC/sync")
+Rel(checkoutservice, cartservice, "cart", "gRPC/sync")
+Rel(checkoutservice, shippingservice, "shipping", "gRPC/sync")
+Rel(checkoutservice, currencyservice, "currency", "gRPC/sync")
+Rel(frontend, checkoutservice, "order", "gRPC/sync")
+Rel(checkoutservice, paymentservice, "payment", "gRPC/sync")
+Rel(checkoutservice, emailservice, "email-confirmation", "gRPC/sync")
+
+@enduml

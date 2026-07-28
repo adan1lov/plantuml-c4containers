@@ -1,0 +1,42 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "user", "")
+
+Container(web_ui, "web-ui", "JavaScript", $tags="domain=UI")
+Container(gateway, "gateway", "Java / Zuul", $tags="domain=gateway")
+Container(auth_service, "auth-service", "Java / Spring Boot", $tags="domain=auth")
+Container(statistics_service, "statistics-service", "Java / Spring Boot", $tags="domain=statistics")
+Container(account_service, "account-service", "Java / Spring Boot", $tags="domain=account")
+Container(notification_service, "notification-service", "Java / Spring Boot", $tags="domain=notification")
+
+ContainerDb(statistics_mongodb, "statistics-mongodb", "MongoDB", "", $tags="domain=statistics")
+ContainerDb(auth_mongodb, "auth-mongodb", "MongoDB", "", $tags="domain=auth")
+ContainerDb(account_mongodb, "account-mongodb", "MongoDB", "", $tags="domain=account")
+ContainerDb(notification_mongodb, "notification-mongodb", "MongoDB", "", $tags="domain=notification")
+
+System_Ext(exchangerates, "exchangeratesapi.io", "Exchange rates API")
+System_Ext(mailsender, "Mail Sender", "")
+System_Ext(cron, "Cron", $tags="domain=cron")
+
+Rel(user, web_ui, "action", "click/sync")
+Rel(web_ui, gateway, "action", "click/sync")
+Rel(gateway, auth_service, "user", "HTTP/sync")
+Rel(gateway, account_service, "account", "HTTP/sync")
+Rel(gateway, statistics_service, "statistic", "HTTP/sync")
+Rel(gateway, notification_service, "notification", "HTTP/sync")
+Rel(auth_service, auth_mongodb, "user", "MongoDB/sync")
+Rel(statistics_service, exchangerates, "rate", "HTTP/sync")
+Rel(statistics_service, statistics_mongodb, "statistic", "MongoDB/sync")
+Rel(statistics_service, auth_service, "user", "HTTP/sync")
+Rel(account_service, statistics_service, "statistic", "HTTP/sync")
+Rel(account_service, auth_service, "user", "HTTP/sync")
+Rel(account_service, account_mongodb, "account", "MongoDB/sync")
+Rel(notification_service, account_service, "account", "HTTP/sync")
+Rel(notification_service, notification_mongodb, "notification", "MongoDB/sync")
+Rel(notification_service, auth_service, "user", "HTTP/sync")
+Rel(notification_service, mailsender, "email", "SMTP/sync")
+Rel(cron, notification_service,  "notification", "cron/sync")
+
+@enduml

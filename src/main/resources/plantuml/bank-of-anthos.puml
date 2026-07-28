@@ -1,0 +1,30 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "user", "")
+
+Container(frontend, "frontend", "Python / Flask", $tags="domain=UI")
+Container(userservice, "userservice", "Python", $tags="domain=users")
+Container(contacts, "contacts", "Python", $tags="domain=contacts")
+Container(ledgerwriter, "ledgerwriter", "Java / Spring", $tags="domain=transactions")
+Container(balancereader, "balancereader", "Java / Spring", $tags="domain=balance")
+Container(transactionhistory, "transactionhistory", "Java / Spring", $tags="domain=transactions")
+
+ContainerDb(accounts_db, "accounts-db", "PostgreSQL", "", $tags="domain=accounts")
+ContainerDb(ledger_db, "ledger-db", "PostgreSQL", "", $tags="domain=ledger")
+
+Rel(user, frontend, "action", "click/sync")
+Rel(frontend, userservice, "user", "HTTP/sync")
+Rel(frontend, contacts, "contact", "HTTP/sync")
+Rel(frontend, ledgerwriter, "transaction", "HTTP/sync")
+Rel(frontend, balancereader, "balance", "HTTP/sync")
+Rel(frontend, transactionhistory, "transaction", "HTTP/sync")
+Rel(ledgerwriter, balancereader, "balance", "HTTP/sync")
+Rel(userservice, accounts_db, "user", "PostgreSQL/sync")
+Rel(contacts, accounts_db, "contact", "PostgreSQL/sync")
+Rel(ledgerwriter, ledger_db, "transaction", "PostgreSQL/sync")
+Rel(balancereader, ledger_db, "transaction", "PostgreSQL/sync")
+Rel(transactionhistory, ledger_db, "transaction", "PostgreSQL/sync")
+
+@enduml

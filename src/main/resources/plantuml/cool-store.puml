@@ -1,0 +1,37 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "user", "")
+Container(web_ui, "web-ui", "Java Script", $tags="domain=UI")
+Container(coolstore_gw, "coolstore-gw", "Java", $tags="domain=gateway")
+Container(cart_service, "cart-service", "Java", $tags="domain=cart")
+Container(catalog_service, "catalog-service", "Java", $tags="domain=product")
+Container(pricing_service, "pricing-service", "Java", $tags="domain=pricing")
+Container(inventory_service, "inventory-service", "Java", $tags="domain=inventory")
+Container(rating_service, "rating-service", "Java", $tags="domain=rating")
+Container(review_service, "review-service", "Java", $tags="domain=review")
+
+ContainerDb(catalog_mongodb, "catalog-mongodb", "MongoDB", "", $tags="domain=product")
+ContainerDb(inventory_postgresql, "inventory-postgresql", "PostgreSQL", "", $tags="domain=inventory")
+ContainerDb(rating_mongodb, "rating-mongodb", "MongoDB", "", $tags="domain=rating")
+ContainerDb(review_db, "review-db", "PostgreSQL", "", $tags="domain=review")
+
+Rel(user, web_ui, "action", "HTTPS/sync")
+Rel(web_ui, coolstore_gw, "product", "HTTP/sync")
+Rel(web_ui, coolstore_gw, "cart", "HTTP/sync")
+Rel(web_ui, coolstore_gw, "rating", "HTTP/sync")
+Rel(web_ui, coolstore_gw, "review", "HTTP/sync")
+Rel(coolstore_gw, cart_service, "cart", "HTTP/sync")
+Rel(coolstore_gw, catalog_service, "product", "HTTP/sync")
+Rel(coolstore_gw, inventory_service, "inventory", "HTTP/sync")
+Rel(coolstore_gw, rating_service, "rating", "HTTP/sync")
+Rel(coolstore_gw, review_service, "review", "HTTP/sync")
+Rel(cart_service, catalog_service, "product", "HTTP/sync")
+Rel(cart_service, pricing_service, "cart", "HTTP/sync")
+Rel(catalog_service, catalog_mongodb, "product", "MongoDB/sync")
+Rel(inventory_service, inventory_postgresql, "inventory", "PostgreSQL/sync")
+Rel(review_service, review_db, "review", "PostgreSQL/sync")
+Rel(rating_service, rating_mongodb, "rating", "MongoDB/sync")
+
+@enduml

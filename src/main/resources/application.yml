@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: design-reviewer
+  thymeleaf:
+    cache: false
+
+server:
+  port: 8090

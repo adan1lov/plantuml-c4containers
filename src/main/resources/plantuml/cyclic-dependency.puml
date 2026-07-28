@@ -1,0 +1,22 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "Пользователь", "")
+Container(web_ui, "web-ui", "Angular", $tags="domain=UI")
+Container(api_gw, "api-gateway", "Kong", $tags="domain=gateway")
+
+Container(order_service, "order-service", "Java", $tags="domain=order")
+Container(payment_service, "payment-service", "Java", $tags="domain=payment")
+Container(notification_service, "notification-service", "Java", $tags="domain=notification")
+
+Rel(user, web_ui, "action", "click/sync")
+Rel(web_ui, api_gw, "request", "HTTP/sync")
+Rel(api_gw, order_service, "order", "HTTP/sync")
+Rel(api_gw, payment_service, "payment", "HTTP/sync")
+Rel(api_gw, notification_service, "notification", "HTTP/sync")
+Rel(order_service, payment_service, "payment", "HTTP/sync")
+Rel(payment_service, notification_service, "notification", "HTTP/sync")
+Rel(notification_service, order_service, "order", "HTTP/sync")
+
+@enduml

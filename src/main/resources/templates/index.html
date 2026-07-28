@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Design Reviewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: #2c3e50; color: #fff; padding: 10px 20px;
+      font-size: 18px; font-weight: 600;
+    }
+    .layout { display: flex; flex: 1; min-height: 0; }
+
+    /* Левая панель со списком диаграмм */
+    .sidebar {
+      width: 240px; flex-shrink: 0; background: #f4f6f8; border-right: 1px solid #dde2e6;
+      overflow-y: auto; padding: 10px 0;
+    }
+    .sidebar h2, .panel-right h2 {
+      font-size: 13px; text-transform: uppercase; color: #7a8894;
+      padding: 8px 16px;
+    }
+    .sidebar a {
+      display: block; padding: 8px 16px; color: #34495e;
+      text-decoration: none; font-size: 14px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sidebar a:hover { background: #e4eaf0; }
+    .sidebar a.active { background: #3498db; color: #fff; font-weight: 600; }
+
+    .canvas {
+      flex: 1; position: relative; overflow: hidden;
+      background: #fafbfc;
+      background-image: radial-gradient(#dfe5ea 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    #diagram { position: absolute; inset: 0; }
+    .canvas svg {
+      width: 100%; height: 100%; display: block;
+      cursor: grab; user-select: none;
+    }
+    .canvas svg.dragging { cursor: grabbing; }
+
+    .toolbar {
+      position: absolute; top: 12px; right: 12px; display: flex; gap: 6px;
+    }
+    .toolbar button {
+      width: 34px; height: 34px; border: 1px solid #ccd3d9; border-radius: 6px;
+      background: #fff; font-size: 17px; cursor: pointer; color: #34495e;
+    }
+    .toolbar button:hover { background: #f0f3f5; }
+
+    .panel-right {
+      width: 380px; flex-shrink: 0; background: #f4f6f8; border-left: 1px solid #dde2e6;
+      overflow: auto; padding: 10px 0; display: flex; flex-direction: column;
+    }
+    .matrix-wrap { overflow: auto; padding: 0 12px; flex: 1; }
+    .matrix { border-collapse: collapse; font-size: 12px; color: #34495e; }
+    .matrix th, .matrix td { border: 1px solid #dde2e6; padding: 4px 6px; }
+    .matrix thead th {
+      background: #eef1f4; font-weight: 600; vertical-align: bottom;
+      text-align: left; white-space: nowrap;
+    }
+    .matrix thead th.ap {
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      max-width: 26px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .matrix .service-name { font-weight: 600; white-space: nowrap; background: #eef1f4; }
+    .matrix td.cell { width: 26px; height: 24px; text-align: center; }
+    .matrix .square {
+      width: 14px; height: 14px; margin: 0 auto;
+      border-radius: 3px; background: #e74c3c;
+    }
+    .coeffs {
+      flex-shrink: 0; margin-top: 10px; padding: 12px 16px 6px;
+      border-top: 1px solid #dde2e6; font-size: 14px; color: #2c3e50;
+      display: flex; gap: 24px;
+    }
+    .coeffs .value { font-weight: 700; }
+
+    .hint {
+      position: absolute; bottom: 10px; left: 12px; font-size: 12px; color: #98a4ae;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+<header>Design Reviewer</header>
+<div class="layout">
+
+  <nav class="sidebar">
+    <h2>Диаграммы</h2>
+    <a th:each="d : ${diagrams}"
+       th:href="@{/(diagram=${d})}"
+       th:text="${#strings.substring(d, 0, #strings.length(d) - 5)}"
+       th:classappend="${d == selected} ? 'active'"></a>
+  </nav>
+
+  <div class="canvas" id="canvas">
+    <div th:utext="${svg}" id="diagram"></div>
+    <div class="toolbar">
+      <button id="zoomIn" title="Приблизить">+</button>
+      <button id="zoomOut" title="Отдалить">−</button>
+      <button id="zoomFit" title="По размеру окна">⤢</button>
+    </div>
+    <div class="hint">Колесо мыши — масштаб, перетаскивание — перемещение</div>
+  </div>
+
+  <aside class="panel-right">
+    <h2>Антипаттерны</h2>
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th></th>
+            <th class="ap" th:each="row : ${antiPatterns}" th:text="${row.name}" th:title="${row.name}"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="s : ${services}">
+            <td class="service-name" th:text="${s}"></td>
+            <td class="cell" th:each="row : ${antiPatterns}">
+              <div class="square" th:if="${row.services.contains(s)}" title="участвует"></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="coeffs">
+      <div>DI = <span class="value" th:text="${#numbers.formatDecimal(di, 1, 2)}"></span></div>
+      <div>IC = <span class="value" th:text="${#numbers.formatDecimal(ic, 1, 2)}"></span></div>
+    </div>
+  </aside>
+
+</div>
+
+<script th:if="${svg != null}">
+  (function () {
+    const svg = document.querySelector('#diagram svg');
+    if (!svg) return;
+
+    let vb = svg.viewBox.baseVal;
+    if (!vb.width || !vb.height) {
+      vb = { x: 0, y: 0, width: svg.width.baseVal.value, height: svg.height.baseVal.value };
+      svg.setAttribute('viewBox', `0 0 ${vb.width} ${vb.height}`);
+    }
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.style.width = '100%';
+    svg.style.height = '100%';
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+    const view = { x: vb.x, y: vb.y, w: vb.width, h: vb.height };
+    const diagram = { ...view };
+
+    function apply() {
+      svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+    }
+
+    function fit() {
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const containerAspect = rect.width / rect.height;
+      const diagramAspect = diagram.w / diagram.h;
+      if (containerAspect > diagramAspect) {
+        view.h = diagram.h;
+        view.w = diagram.h * containerAspect;
+      } else {
+        view.w = diagram.w;
+        view.h = diagram.w / containerAspect;
+      }
+      view.x = diagram.x + diagram.w / 2 - view.w / 2;
+      view.y = diagram.y + diagram.h / 2 - view.h / 2;
+      apply();
+    }
+
+    const zoomBounds = { min: diagram.w / 50, max: diagram.w * 10 };
+
+    function zoomAt(px, py, factor) {
+      const rect = svg.getBoundingClientRect();
+      const mx = view.x + (px - rect.left) / rect.width * view.w;
+      const my = view.y + (py - rect.top) / rect.height * view.h;
+      const newW = Math.min(Math.max(view.w * factor, zoomBounds.min), zoomBounds.max);
+      const k = newW / view.w;
+      view.x = mx - (mx - view.x) * k;
+      view.y = my - (my - view.y) * k;
+      view.w *= k;
+      view.h *= k;
+      apply();
+    }
+
+    svg.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 1.2 : 1 / 1.2);
+    }, { passive: false });
+
+    let drag = null;
+    svg.addEventListener('pointerdown', (e) => {
+      drag = { px: e.clientX, py: e.clientY };
+      svg.classList.add('dragging');
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const rect = svg.getBoundingClientRect();
+      view.x -= (e.clientX - drag.px) / rect.width * view.w;
+      view.y -= (e.clientY - drag.py) / rect.height * view.h;
+      drag = { px: e.clientX, py: e.clientY };
+      apply();
+    });
+    const stop = () => { drag = null; svg.classList.remove('dragging'); };
+    svg.addEventListener('pointerup', stop);
+    svg.addEventListener('pointercancel', stop);
+
+    document.getElementById('zoomIn').onclick =
+      () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 1.4); };
+    document.getElementById('zoomOut').onclick =
+      () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.4); };
+    document.getElementById('zoomFit').onclick = fit;
+
+    fit();
+    window.addEventListener('resize', fit);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "user", "")
+
+Container(customers_service, "customers-service", "Java / Spring", $tags="domain=customer")
+Container(vets_service, "vets-service", "Java / Spring", $tags="domain=vet")
+Container(visits_service, "visits-service", "Java / Spring", $tags="domain=visit")
+Container(genai_service, "genai-service", "Java / Spring AI", $tags="domain=genai")
+Container(spa, "web-ui", "AngularJS", $tags="domain=UI")
+Container(api_gateway, "api-gateway", "Spring Cloud Gateway", $tags="domain=gateway")
+
+ContainerDb(vets_db, "vets-db", "HSQLDB", $tags="domain=vet")
+ContainerDb(customers_db, "customers-db", "HSQLDB", $tags="domain=customer")
+ContainerDb(visits_db, "visits-db", "HSQLDB", $tags="domain=visit")
+ContainerDb(vector_store, "vector-store", $tags="domain=genai")
+
+System_Ext(llm, "LLM", "LLM")
+
+Rel(customers_service, customers_db, "owner", "SQL/sync")
+Rel(visits_service, visits_db, "visit", "SQL/sync")
+Rel(vets_service, vets_db, "vet", "SQL/sync")
+Rel(genai_service, llm, "prompt", "HTTPS/sync")
+Rel(genai_service, vets_service, "vet", "WebClient/async")
+Rel(genai_service, customers_service, "customer", "RestClient/sync")
+Rel(genai_service, vector_store, "vet embeddings", "in-process/sync")
+Rel(user, spa, "ui", "HTTPS/sync")
+Rel(spa, api_gateway, "customer", "HTTP/sync")
+Rel(spa, api_gateway, "ownerdetails", "HTTP/sync")
+Rel(spa, api_gateway, "visit", "HTTP/sync")
+Rel(spa, api_gateway, "vet", "HTTP/sync")
+Rel(spa, api_gateway, "chatmessage", "HTTP/sync")
+Rel(api_gateway, customers_service, "customer", "HTTP/sync")
+Rel(api_gateway, visits_service, "visit", "HTTP/sync")
+Rel(api_gateway, vets_service, "vet", "HTTP/sync")
+Rel(api_gateway, genai_service, "chatmessage", "HTTP/sync")
+Rel(api_gateway, customers_service, "customer", "WebClient/async")
+
+@enduml

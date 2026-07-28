@@ -1,0 +1,31 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "user", "")
+
+Container(nginx, "nginx", "Nginx", $tags="domain=gateway")
+Container(mainservice, "mainservice", "Java / Quarkus", $tags="domain=UI")
+Container(authservice, "authservice", "Java / Quarkus", $tags="domain=auth")
+Container(bookingservice, "bookingservice", "Java / Quarkus", $tags="domain=booking")
+Container(customerservice, "customerservice", "Java / Quarkus", $tags="domain=customer")
+Container(flightservice, "flightservice", "Java / Quarkus", $tags="domain=flight")
+
+ContainerDb(booking_db, "booking-db", "MongoDB", "", $tags="domain=booking")
+ContainerDb(customer_db, "customer-db", "MongoDB", "", $tags="domain=customer")
+ContainerDb(flight_db, "flight-db", "MongoDB", "", $tags="domain=flight")
+
+Rel(user, nginx, "action", "click/sync")
+Rel(nginx, mainservice, "request", "HTTP/sync")
+Rel(nginx, authservice, "customer", "HTTP/sync")
+Rel(nginx, bookingservice, "booking", "HTTP/sync")
+Rel(nginx, customerservice, "customer", "HTTP/sync")
+Rel(nginx, flightservice, "flight", "HTTP/sync")
+Rel(authservice, customerservice, "customer", "HTTP/sync")
+Rel(bookingservice, customerservice, "customer", "HTTP/sync")
+Rel(bookingservice, flightservice, "flight", "HTTP/sync")
+Rel(bookingservice, booking_db, "booking", "MongoDB/sync")
+Rel(customerservice, customer_db, "customer", "MongoDB/sync")
+Rel(flightservice, flight_db, "flight", "MongoDB/sync")
+
+@enduml

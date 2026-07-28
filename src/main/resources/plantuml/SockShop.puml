@@ -1,0 +1,41 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "user", "")
+
+Container(edge_router, "edge-router", "", $tags="domain=gateway")
+Container(front_end, "front-end", "Node.js", $tags="domain=UI")
+Container(catalogue, "catalogue", "Go", $tags="domain=catalogue")
+Container(carts, "carts", "Java / Spring", $tags="domain=cart")
+Container(orders, "orders", "Java / Spring", $tags="domain=order")
+Container(user_service, "user", "Go", $tags="domain=user")
+Container(payment, "payment", "Go", $tags="domain=payment")
+Container(shipping, "shipping", "Java / Spring", $tags="domain=shipping")
+Container(queue_master, "queue-master", "Java / Spring", $tags="domain=shipping")
+
+ContainerQueue(rabbitmq, "rabbitmq (queue 'shipping-task')", "RabbitMQ", $tags="domain=infra")
+
+ContainerDb(catalogue_db, "catalogue-db", "MySQL", $tags="domain=catalogue")
+ContainerDb(carts_db, "carts-db", "MongoDB", $tags="domain=cart")
+ContainerDb(orders_db, "orders-db", "MongoDB", $tags="domain=order")
+ContainerDb(user_db, "user-db", "MongoDB", $tags="domain=user")
+
+Rel(user, edge_router, "action", "HTTP/sync")
+Rel(edge_router, front_end, "action", "HTTP/sync")
+Rel(front_end, catalogue, "catalogue", "HTTP/sync")
+Rel(front_end, carts, "cart", "HTTP/sync")
+Rel(front_end, orders, "order", "HTTP/sync")
+Rel(front_end, user_service, "user", "HTTP/sync")
+Rel(orders, user_service, "user", "HTTP/sync")
+Rel(orders, carts, "cart", "HTTP/sync")
+Rel(orders, payment, "payment", "HTTP/sync")
+Rel(orders, shipping, "shipment", "HTTP/sync")
+Rel(catalogue, catalogue_db, "catalogue", "MySQL/sync")
+Rel(carts, carts_db, "cart", "MongoDB/sync")
+Rel(orders, orders_db, "order", "MongoDB/sync")
+Rel(user_service, user_db, "user", "MongoDB/sync")
+Rel(shipping, rabbitmq, "shipment", "AMQP/write")
+Rel(queue_master, rabbitmq, "shipment", "AMQP/read")
+
+@enduml

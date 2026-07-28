@@ -1,0 +1,17 @@
+@startuml
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "Пользователь", "")
+Container(web_ui, "web-ui", "Angular", $tags="domain=UI")
+Container(api_gw, "api-gateway", "Kong", $tags="domain=gateway")
+Container(aggregator_service, "aggregator-service", "Java", $tags="domain=aggregator")
+ContainerDb(aggregator_db, "aggregator-db", "PostgreSQL", "", $tags="domain=aggregator")
+
+Rel(user, web_ui, "action", "click/sync")
+Rel(web_ui, api_gw, "request", "HTTP/sync")
+Rel(api_gw, aggregator_service, "order", "HTTP/sync")
+Rel(api_gw, aggregator_service, "user", "HTTP/sync")
+Rel(aggregator_service, aggregator_db, "data", "PostgreSQL/sync")
+
+@enduml
